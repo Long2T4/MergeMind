@@ -18,6 +18,7 @@ vi.mock('../stage12/auth', () => {
   }
   return {
     supabase: null,
+    getInitialAuthLink: () => ({ type: null, error: null }),
     API_BASE: 'http://localhost:8000',
     authFetch: (url, options) => fetch(url, options),
     accountRequest: async (path) => (path === '/learning' ? emptyLearning : []),
