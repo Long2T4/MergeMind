@@ -45,7 +45,16 @@ Every new account can run AI reviews, which cost money. The server-wide limits (
 - turn off **Allow new users to sign up** under **Authentication → Sign In / Providers**;
 - add people with **Authentication → Users → Invite user**.
 
-### 4. Database access through the Data API (check before deploying)
+### 4. Redirect URLs for invitation and password emails (required for passwords)
+
+Invitation and password reset emails bring the user back to MergeMind, which then asks for a password (see [Setting or resetting a password](#setting-or-resetting-a-password)). Supabase only sends users to addresses it allows:
+
+- **Site URL** (setting 2) is used when no address is given, for example by **Invite user**;
+- under **Authentication → URL Configuration → Redirect URLs**, add each frontend address MergeMind runs at: `http://localhost:5173/**` locally, and the deployed frontend's URL with `/**` when it's deployed. A reset link asks to return to the page it was requested from; an address not on this list falls back to the Site URL.
+
+Supabase's built-in email sender is for testing: it sends only a few emails per hour, and by default only to members of the project's team. For real users, set up your own SMTP under **Authentication → Emails → SMTP Settings**. Its minimum password length is under **Authentication → Sign In / Providers → Email**; MergeMind itself asks for at least 8 characters.
+
+### 5. Database access through the Data API (check before deploying)
 
 The publishable key is public: it ships in the browser bundle. Supabase's Data API (PostgREST) accepts it, so MergeMind's tables must not be readable through that API. The migrations handle this:
 
@@ -67,6 +76,17 @@ The backend connects as the tables' owner, so Row Level Security doesn't affect 
 Copy [`backend/.env.example`](../backend/.env.example) and [`frontend/.env.example`](../frontend/.env.example) to start. Both real files are ignored by Git.
 
 **Never put these in a `VITE_` variable or in the repository:** the secret or `service_role` key, the legacy JWT secret, or the database password. Anything in a `VITE_` variable is visible to every visitor.
+
+## Setting or resetting a password
+
+MergeMind uses Supabase Auth's own email flows; it never sees or stores passwords except to send them to Supabase over HTTPS.
+
+- **Forgot password, or invited but never chose one:** on the sign-in screen, click **Forgot password?** and enter the email. MergeMind calls `resetPasswordForEmail`. It shows the same message whether or not the account exists, so the form can't be used to find out who has an account.
+- **The email link** signs the user in for this purpose only. MergeMind opens **Set a new password** (or **Choose your password** from an invitation) before anything else, including the account linking screen. The new password is saved with `updateUser`. **Cancel and log out** leaves the password unchanged.
+- **Expired or used links** open the reset form with an explanation, so the user can request a new link. A link works once, and expires after an hour by default (**Authentication → Sign In / Providers → Email → Email OTP Expiration**).
+- After that, sign in with the email and the new password as usual.
+
+Open the link in a browser where MergeMind can run: locally, the frontend must be running at `http://localhost:5173`.
 
 ## Accounts created before Stage 12
 

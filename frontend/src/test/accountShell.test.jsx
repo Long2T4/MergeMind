@@ -15,6 +15,7 @@ vi.mock('../stage12/auth', () => ({
   API_BASE: 'http://localhost:8000',
   authFetch: (url, options) => fetch(url, options),
   accountRequest: (path) => (path === '/me' ? fake.me() : Promise.resolve([])),
+  getInitialAuthLink: () => ({ type: null, error: null }),
   supabase: {
     auth: {
       getSession: async () => ({ data: { session: { user: { id: 'user-1', email: 'alice@example.com' } } }, error: null }),

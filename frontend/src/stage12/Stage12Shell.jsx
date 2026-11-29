@@ -1,16 +1,26 @@
 import { useEffect, useMemo, useState } from 'react'
-import { accountRequest, supabase } from './auth'
+import { accountRequest, getInitialAuthLink, supabase } from './auth'
 import { AccountContext } from './AccountContext'
 import './stage12.css'
 
+// New passwords. Supabase may require more (Authentication > Providers > Email).
+export const MIN_PASSWORD_LENGTH = 8
+
+const EXPIRED_LINK = 'This email link has expired or was already used. Request a new one below.'
+
 export default function Stage12Shell({ children }) {
+  // An invitation or password reset link this page was opened from.
+  const [initialLink] = useState(getInitialAuthLink)
   const [ready, setReady] = useState(false)
   const [session, setSession] = useState(null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [mode, setMode] = useState('sign-in')
+  const [mode, setMode] = useState(initialLink.error ? 'forgot' : 'sign-in') // or 'sign-up', 'forgot'
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(initialLink.error || '')
+  const [notice, setNotice] = useState('')
+  // 'invite' or 'recovery' while the signed-in user must choose a password.
+  const [passwordLink, setPasswordLink] = useState(initialLink.type)
   // After sign-in, check once that the server can open this account.
   const [account, setAccount] = useState({ status: 'idle' })
   const userId = session?.user?.id
@@ -21,15 +31,26 @@ export default function Stage12Shell({ children }) {
     let live = true
     supabase.auth.getSession().then(({ data, error }) => {
       if (!live) return
+      const current = data?.session || null
       if (error) setError(error.message)
-      setSession(data?.session || null)
+      if (!current && initialLink.type) {
+        // The link carried no usable session.
+        setPasswordLink(null)
+        setMode('forgot')
+        if (!error) setError(EXPIRED_LINK)
+      }
+      setSession(current)
       setReady(true)
     })
-    const { data } = supabase.auth.onAuthStateChange((_event, updated) => {
-      if (live) { setSession(updated); setReady(true) }
+    const { data } = supabase.auth.onAuthStateChange((event, updated) => {
+      if (!live) return
+      if (event === 'PASSWORD_RECOVERY') setPasswordLink('recovery')
+      if (event === 'SIGNED_OUT') setPasswordLink(null)
+      setSession(updated)
+      setReady(true)
     })
     return () => { live = false; data.subscription.unsubscribe() }
-  }, [])
+  }, [initialLink])
 
   useEffect(() => {
     if (!userId) { setAccount({ status: 'idle' }); return undefined }
@@ -48,15 +69,30 @@ export default function Stage12Shell({ children }) {
     return () => { live = false }
   }, [userId])
 
+  function switchMode(next) {
+    setMode(next); setError(''); setNotice(''); setPassword('')
+  }
+
   async function submit(event) {
     event.preventDefault()
-    setBusy(true); setError('')
+    setBusy(true); setError(''); setNotice('')
     try {
+      if (mode === 'forgot') {
+        const address = email.trim()
+        const { error: resetError } = await supabase.auth.resetPasswordForEmail(address, {
+          redirectTo: `${window.location.origin}/`,
+        })
+        if (resetError) throw resetError
+        // The same message whether or not the account exists.
+        setNotice(`If ${address} has a MergeMind account, we've sent it a link to choose a new password. The link works once.`)
+        return
+      }
       const credentials = { email: email.trim(), password }
       const { data, error: authError } = mode === 'sign-in'
         ? await supabase.auth.signInWithPassword(credentials)
         : await supabase.auth.signUp(credentials)
       if (authError) throw authError
+      setPassword('')
       if (mode === 'sign-up' && !data.session) setError('Check your email to confirm your account before signing in.')
     } catch (err) { setError(err.message) }
     finally { setBusy(false) }
@@ -66,6 +102,12 @@ export default function Stage12Shell({ children }) {
     setError('')
     const { error: logoutError } = await supabase.auth.signOut()
     if (logoutError) setError(logoutError.message)
+    else setPasswordLink(null)
+  }
+
+  function passwordSaved() {
+    setPasswordLink(null)
+    setNotice('Your password is saved. Sign in with your email and this password from now on.')
   }
 
   const accountValue = useMemo(() => ({ email: userEmail, logout }), [userEmail])
@@ -76,16 +118,29 @@ export default function Stage12Shell({ children }) {
     <main className="s12-center">
       <form className="s12-login" onSubmit={submit}>
         <div className="s12-symbol">M</div>
-        <h1>MergeMind</h1>
-        <p>{mode === 'sign-in' ? 'Sign in to your private projects and reviews' : 'Create your developer account'}</p>
+        <h1>{mode === 'forgot' ? 'Reset your password' : 'MergeMind'}</h1>
+        <p>
+          {mode === 'sign-in' && 'Sign in to your private projects and reviews'}
+          {mode === 'sign-up' && 'Create your developer account'}
+          {mode === 'forgot' && "Enter your account's email and we'll send a link to choose a new password. Invited but never chose a password? Use this too."}
+        </p>
         <label>Email<input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
-        <label>Password<input type="password" required minLength={6} autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'} value={password} onChange={e => setPassword(e.target.value)} /></label>
+        {mode !== 'forgot' && (
+          <label>Password<input type="password" required minLength={mode === 'sign-in' ? 6 : MIN_PASSWORD_LENGTH} autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'} value={password} onChange={e => setPassword(e.target.value)} /></label>
+        )}
         {error && <p className="s12-error" role="alert">{error}</p>}
-        <button type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'sign-in' ? 'Sign in' : 'Sign up'}</button>
-        <button className="s12-link" type="button" onClick={() => { setMode(mode === 'sign-in' ? 'sign-up' : 'sign-in'); setError('') }}>{mode === 'sign-in' ? 'Create an account' : 'Already have an account? Sign in'}</button>
+        {notice && <p className="s12-notice" role="status">{notice}</p>}
+        <button type="submit" disabled={busy}>
+          {busy ? 'Please wait…' : { 'sign-in': 'Sign in', 'sign-up': 'Sign up', forgot: 'Send reset link' }[mode]}
+        </button>
+        {mode === 'sign-in' && <button className="s12-link" type="button" onClick={() => switchMode('forgot')}>Forgot password?</button>}
+        {mode === 'forgot'
+          ? <button className="s12-link" type="button" onClick={() => switchMode('sign-in')}>Back to sign in</button>
+          : <button className="s12-link" type="button" onClick={() => switchMode(mode === 'sign-in' ? 'sign-up' : 'sign-in')}>{mode === 'sign-in' ? 'Create an account' : 'Already have an account? Sign in'}</button>}
       </form>
     </main>
   )
+  if (passwordLink) return <SetPassword kind={passwordLink} email={userEmail} onSaved={passwordSaved} onLogout={logout} logoutError={error} />
   if (account.status === 'idle' || account.status === 'checking') return <div className="s12-center" role="status">Opening your account…</div>
   if (account.status === 'blocked') return (
     <main className="s12-center">
@@ -100,10 +155,59 @@ export default function Stage12Shell({ children }) {
             : account.message}
         </p>
         <p>Signed in as <strong>{userEmail}</strong></p>
+        {notice && <p className="s12-notice" role="status">{notice}</p>}
         {error && <p className="s12-error" role="alert">{error}</p>}
         <button type="button" onClick={logout}>Log out</button>
       </section>
     </main>
   )
   return <AccountContext.Provider value={accountValue}>{children}</AccountContext.Provider>
+}
+
+// Shown after an invitation or password reset link signs the user in. The
+// password goes only to Supabase (updateUser over HTTPS); it is kept in this
+// form's state until saved, never stored or logged.
+function SetPassword({ kind, email, onSaved, onLogout, logoutError }) {
+  const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function submit(event) {
+    event.preventDefault()
+    setError('')
+    if (password.length < MIN_PASSWORD_LENGTH) { setError(`Use at least ${MIN_PASSWORD_LENGTH} characters.`); return }
+    if (password !== confirm) { setError('The two passwords don’t match.'); return }
+    setBusy(true)
+    try {
+      const { error: updateError } = await supabase.auth.updateUser({ password })
+      if (updateError) throw updateError
+      setPassword(''); setConfirm('')
+      onSaved()
+    } catch (err) {
+      setError(err.message || 'Your password couldn’t be saved. Try again.')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <main className="s12-center">
+      <form className="s12-login" onSubmit={submit} aria-labelledby="set-password-title">
+        <div className="s12-symbol">M</div>
+        <h1 id="set-password-title">{kind === 'invite' ? 'Choose your password' : 'Set a new password'}</h1>
+        <p>
+          {kind === 'invite' ? 'Welcome to MergeMind! Choose a password ' : 'Choose a new password '}
+          for <strong>{email}</strong>. You’ll use it to sign in.
+        </p>
+        {/* Lets password managers save the new password under this email. */}
+        <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
+        <label>New password<input type="password" required minLength={MIN_PASSWORD_LENGTH} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></label>
+        <label>Confirm new password<input type="password" required minLength={MIN_PASSWORD_LENGTH} autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} /></label>
+        <p className="s12-muted">At least {MIN_PASSWORD_LENGTH} characters.</p>
+        {(error || logoutError) && <p className="s12-error" role="alert">{error || logoutError}</p>}
+        <button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save password'}</button>
+        <button className="s12-link" type="button" onClick={onLogout}>Cancel and log out</button>
+      </form>
+    </main>
+  )
 }

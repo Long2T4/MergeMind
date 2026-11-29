@@ -14,7 +14,7 @@ Beginners often get no code review, or feedback that points out a problem withou
 
 ## Current features
 
-- **Accounts:** sign up and sign in with email and password through Supabase Auth. Each user sees only their own projects, reviews, findings and statistics.
+- **Accounts:** sign up and sign in with email and password through Supabase Auth. Invited users and users who forgot their password set one through a Supabase email link ([how](docs/supabase-auth.md#setting-or-resetting-a-password)). Each user sees only their own projects, reviews, findings and statistics.
 - **Projects:** create and rename projects. The project you select is used by default for new reviews.
 - **Code review:** paste code or upload a file, then choose one of your projects and a language.
 - **Pull request review:** paste a public GitHub pull request URL. MergeMind reviews the changed files one by one, focuses on the changed lines, and shows the repository, title, author, commit and each file's status. The page shows progress while files are reviewed.

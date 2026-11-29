@@ -1,7 +1,20 @@
 import { createClient } from '@supabase/supabase-js'
+import { clearLinkError, readAuthLink } from './authLink'
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY
+
+// Read an invitation or password reset link before createClient: supabase-js
+// removes it from the URL as it starts. A failed link's error is removed here.
+const initialLink = typeof window === 'undefined'
+  ? { type: null, error: null }
+  : readAuthLink(window.location.hash, window.location.search)
+if (initialLink.error) clearLinkError()
+
+// { type: 'invite' | 'recovery' | null, error: string | null } for this page load.
+export function getInitialAuthLink() {
+  return initialLink
+}
 
 // Do not put the service_role or database password in Vite variables.
 export const supabase = url && key ? createClient(url, key) : null
