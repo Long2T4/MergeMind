@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ROUTER_FUTURE } from '../routerFuture'
 import Stage12Shell from '../stage12/Stage12Shell'
 import { clearLinkError, readAuthLink } from '../stage12/authLink'
 
@@ -32,8 +34,13 @@ const SESSION = { user: { id: 'user-1', email: 'alice@example.com' } }
 const NEW_PASSWORD = 'correct-horse-battery'
 const CONSOLE = ['log', 'info', 'warn', 'error', 'debug']
 
-function renderShell() {
-  return render(<Stage12Shell><p>MergeMind app</p></Stage12Shell>)
+// The sign-in form lives at /login; "/" shows the public landing page when signed out.
+function renderShell(route = '/login') {
+  return render(
+    <MemoryRouter initialEntries={[route]} future={ROUTER_FUTURE}>
+      <Stage12Shell><p>MergeMind app</p></Stage12Shell>
+    </MemoryRouter>,
+  )
 }
 
 function type(label, value) {

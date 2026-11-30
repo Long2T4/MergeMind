@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import AppLayout from './components/layout/AppLayout'
 import HistoryPage from './pages/HistoryPage'
 import HomePage from './pages/HomePage'
@@ -11,6 +11,8 @@ import ReviewResultsPage from './pages/ReviewResultsPage'
 function App() {
   return (
     <Routes>
+      {/* Signed in already: the sign-in address goes to the dashboard. */}
+      <Route path="login" element={<Navigate to="/" replace />} />
       <Route element={<AppLayout />}>
         <Route index element={<HomePage />} />
         <Route path="reviews/new" element={<NewReviewPage />} />

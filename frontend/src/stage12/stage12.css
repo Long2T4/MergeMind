@@ -1,10 +1,138 @@
-.s12-center{min-height:100vh;display:grid;place-items:center;background:#080d17;color:#e2e8f0;padding:28px;font-family:Inter,system-ui,sans-serif}
-.s12-login{max-width:410px;width:100%;padding:34px;border:1px solid #28344d;border-radius:18px;background:#121d2f;box-shadow:0 20px 70px #0007;display:grid;gap:16px}
-.s12-login h1{font-size:27px;margin:0}.s12-login p{color:#94a3b8;margin:0 0 8px}.s12-login label{display:grid;gap:7px;color:#cbd5e1;font-size:14px}.s12-symbol{display:grid;place-items:center;background:#7c3aed;width:44px;height:44px;border-radius:12px;color:white;font-weight:800}
-.s12-login input{width:100%;border:1px solid #334155;border-radius:9px;background:#0b1423;color:#f8fafc;padding:11px;font:inherit;box-sizing:border-box}
-.s12-login button{border:1px solid #52469b;border-radius:9px;background:#6d4bd2;color:#fff;padding:10px 13px;cursor:pointer;font:inherit}
-.s12-login button:disabled{opacity:.55;cursor:not-allowed}.s12-login .s12-link{background:transparent;border:0;text-decoration:underline;color:#b8a3ff}
-.s12-error{color:#fca5a5!important}.s12-notice{color:#86efac!important}.s12-muted{color:#94a3b8;font-size:12px;line-height:1.5}
+/* Sign-in, password and account screens: same dark theme and lime accent as the landing page. */
+.s12-center {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 32px;
+  background:
+    radial-gradient(ellipse 50% 55% at 88% 8%, rgba(139, 124, 246, 0.16), transparent 65%),
+    radial-gradient(ellipse 45% 50% at 6% 94%, rgba(196, 240, 79, 0.1), transparent 65%),
+    var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+}
+.s12-auth-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+  align-items: center;
+  gap: 72px;
+  width: 100%;
+  max-width: 1040px;
+}
+.s12-auth-intro { display: flex; flex-direction: column; gap: 22px; animation: s12-rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.s12-auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.s12-auth-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(34px, 4vw, 48px);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  color: var(--text);
+}
+.s12-auth-title span { color: var(--accent); }
+.s12-auth-points { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.s12-auth-points li { display: flex; align-items: center; gap: 12px; font-size: 15px; color: var(--text-muted); }
+.s12-auth-points svg {
+  flex: none;
+  box-sizing: content-box;
+  padding: 5px;
+  border: 1px solid var(--accent-border);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.s12-login {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 420px;
+  box-sizing: border-box;
+  padding: 34px;
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  background: linear-gradient(180deg, var(--surface-raised), var(--surface));
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(196, 240, 79, 0.04);
+  animation: s12-rise 600ms 80ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.s12-login h1 { margin: 0; font-family: var(--font-display); font-size: 27px; font-weight: 700; letter-spacing: -0.02em; }
+.s12-login p { margin: 0 0 6px; color: var(--text-muted); }
+.s12-login p strong { color: var(--text); }
+.s12-login label { display: grid; gap: 7px; color: var(--text-muted); font-size: 13px; font-weight: 500; }
+.s12-symbol {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 8px 24px -10px rgba(196, 240, 79, 0.55);
+}
+.s12-symbol-sm { width: 32px; height: 32px; border-radius: 9px; box-shadow: none; }
+.s12-login input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 46px;
+  padding: 0 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface-inset);
+  color: var(--text);
+  font: inherit;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+.s12-login input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.s12-login button {
+  height: 46px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--transition);
+}
+.s12-login button:hover:not(:disabled) { background: var(--accent-hover); }
+.s12-login button:disabled { opacity: 0.55; cursor: not-allowed; }
+.s12-login .s12-link {
+  height: auto;
+  padding: 2px 0;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--accent-border);
+  text-underline-offset: 3px;
+}
+.s12-login .s12-link:hover:not(:disabled) { background: transparent; color: var(--accent-hover); text-decoration-color: currentColor; }
+.s12-error { color: var(--high-text) !important; }
+.s12-notice { color: var(--success) !important; }
+.s12-muted { color: var(--text-faint); font-size: 12.5px; line-height: 1.55; }
+
+@keyframes s12-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .s12-auth-intro, .s12-login { animation: none; }
+}
+@media (max-width: 860px) {
+  .s12-auth-layout { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 28px; }
+  .s12-auth-intro { display: none; }
+}
+@media (max-width: 480px) {
+  .s12-center { padding: 18px; }
+  .s12-login { padding: 26px 22px; }
+}
 .s12-embed{box-sizing:border-box;width:100%;max-width:1060px;margin:22px auto;padding:25px;border-radius:16px;border:1px solid #334155;background:#111b2d;color:#f1f5f9;font-family:Inter,system-ui,sans-serif}
 .s12-embed h2{font-size:22px;margin:0 0 8px}.s12-embed h3{margin:22px 0 10px;font-size:17px}
 .s12-project-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:20px 0}
