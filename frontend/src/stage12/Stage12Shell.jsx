@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import Icon from '../components/layout/Icon'
 import LandingPage from '../landing/LandingPage'
 import { accountRequest, getInitialAuthLink, supabase } from './auth'
 import { AccountContext } from './AccountContext'
@@ -125,8 +126,22 @@ export default function Stage12Shell({ children }) {
   if (!session && showLanding) return <LandingPage onSignIn={() => navigate('/login')} />
   if (!session) return (
     <main className="s12-center">
+      <div className="s12-auth-layout">
+        <section className="s12-auth-intro" aria-label="About MergeMind">
+          <span className="s12-auth-brand">
+            <span className="s12-symbol s12-symbol-sm" aria-hidden="true"><Icon name="logo" size={18} strokeWidth={2} /></span>
+            MergeMind
+          </span>
+          <p className="s12-auth-title">Code review that explains <span>the why</span>.</p>
+          <ul className="s12-auth-points">
+            <li><Icon name="check" size={16} />Reviews of your code and public GitHub pull requests</li>
+            <li><Icon name="check" size={16} />AI findings checked against Semgrep and Bandit</li>
+            <li><Icon name="check" size={16} />Plain-language explanations, saved with each review</li>
+          </ul>
+          <p className="s12-muted">Access is invite-only. Ask your instructor or team administrator for an invite.</p>
+        </section>
       <form className="s12-login" onSubmit={submit}>
-        <div className="s12-symbol">M</div>
+        <div className="s12-symbol" aria-hidden="true"><Icon name="logo" size={22} strokeWidth={2} /></div>
         <h1>{mode === 'forgot' ? 'Reset your password' : 'MergeMind'}</h1>
         <p>
           {mode === 'sign-in' && 'Sign in to your private projects and reviews'}
@@ -148,6 +163,7 @@ export default function Stage12Shell({ children }) {
           : <button className="s12-link" type="button" onClick={() => switchMode(mode === 'sign-in' ? 'sign-up' : 'sign-in')}>{mode === 'sign-in' ? 'Create an account' : 'Already have an account? Sign in'}</button>}
         {pathname !== '/' && <button className="s12-link" type="button" onClick={() => navigate('/')}>Back to MergeMind home</button>}
       </form>
+      </div>
     </main>
   )
   if (passwordLink) return <SetPassword kind={passwordLink} email={userEmail} onSaved={passwordSaved} onLogout={logout} logoutError={error} />
@@ -155,7 +171,7 @@ export default function Stage12Shell({ children }) {
   if (account.status === 'blocked') return (
     <main className="s12-center">
       <section className="s12-login" aria-labelledby="account-blocked-title">
-        <div className="s12-symbol">M</div>
+        <div className="s12-symbol" aria-hidden="true"><Icon name="logo" size={22} strokeWidth={2} /></div>
         <h1 id="account-blocked-title">
           {account.code === 409 ? 'This account needs to be linked' : 'This account can’t be opened'}
         </h1>
@@ -203,7 +219,7 @@ function SetPassword({ kind, email, onSaved, onLogout, logoutError }) {
   return (
     <main className="s12-center">
       <form className="s12-login" onSubmit={submit} aria-labelledby="set-password-title">
-        <div className="s12-symbol">M</div>
+        <div className="s12-symbol" aria-hidden="true"><Icon name="logo" size={22} strokeWidth={2} /></div>
         <h1 id="set-password-title">{kind === 'invite' ? 'Choose your password' : 'Set a new password'}</h1>
         <p>
           {kind === 'invite' ? 'Welcome to MergeMind! Choose a password ' : 'Choose a new password '}
