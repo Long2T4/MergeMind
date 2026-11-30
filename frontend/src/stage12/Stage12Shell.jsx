@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import LandingPage from '../landing/LandingPage'
 import { accountRequest, getInitialAuthLink, supabase } from './auth'
 import { AccountContext } from './AccountContext'
 import './stage12.css'
@@ -25,6 +27,12 @@ export default function Stage12Shell({ children }) {
   const [account, setAccount] = useState({ status: 'idle' })
   const userId = session?.user?.id
   const userEmail = session?.user?.email || ''
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  // Signed-out visitors at "/" see the public landing page; "/login" and every
+  // other path show the sign-in form. An email link (invitation, reset or its
+  // error) always goes straight to the sign-in and password screens.
+  const showLanding = pathname === '/' && !initialLink.type && !initialLink.error
 
   useEffect(() => {
     if (!supabase) { setReady(true); return }
@@ -114,6 +122,7 @@ export default function Stage12Shell({ children }) {
 
   if (!ready) return <div className="s12-center">Checking your session…</div>
   if (!supabase) return <div className="s12-center s12-error">Stage 12 needs VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.</div>
+  if (!session && showLanding) return <LandingPage onSignIn={() => navigate('/login')} />
   if (!session) return (
     <main className="s12-center">
       <form className="s12-login" onSubmit={submit}>
@@ -137,6 +146,7 @@ export default function Stage12Shell({ children }) {
         {mode === 'forgot'
           ? <button className="s12-link" type="button" onClick={() => switchMode('sign-in')}>Back to sign in</button>
           : <button className="s12-link" type="button" onClick={() => switchMode(mode === 'sign-in' ? 'sign-up' : 'sign-in')}>{mode === 'sign-in' ? 'Create an account' : 'Already have an account? Sign in'}</button>}
+        {pathname !== '/' && <button className="s12-link" type="button" onClick={() => navigate('/')}>Back to MergeMind home</button>}
       </form>
     </main>
   )
